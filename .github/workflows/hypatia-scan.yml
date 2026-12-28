@@ -24,6 +24,6 @@ jobs:
     # which the old gate rejected wholesale — every scan failed with
     # "Hypatia did not produce one valid findings array" regardless of content.
     # Revisit the pin deliberately (standards#1014), not nightly.
-    uses: hyperpolymath/standards/.github/workflows/hypatia-scan-reusable.yml@2479cf769ed5f0481ccf64860a2ab954514c2b59
+    uses: metadatastician/standards/.github/workflows/hypatia-scan-reusable.yml@fe1656a2e400e3da04e8308e9d8430f3b9b27609
     with:
       block-on-high: true
