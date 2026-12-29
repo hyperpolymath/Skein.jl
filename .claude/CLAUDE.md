@@ -23,6 +23,7 @@ pipeline and transfers no proof guarantee.
 # Run tests (needs Julia 1.10+; KnotTheory.jl is an unregistered weakdep, so
 # dev it once for the test target — this does NOT make it a hard dependency)
 git clone --depth 1 https://github.com/hyperpolymath/KnotTheory.jl.git ../KnotTheory.jl
+rm -f ../KnotTheory.jl/Manifest.toml  # names a sibling AcceleratorGate.jl path
 julia --project=. -e 'using Pkg; Pkg.develop(path="../KnotTheory.jl"); Pkg.test()'
 
 # Run benchmarks

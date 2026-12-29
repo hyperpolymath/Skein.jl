@@ -35,7 +35,18 @@ using KnotTheory
         close(db)
     end
 
-    @testset "Round-trip PlanarDiagram and Knot through Skein" begin
+    @testset "KnotTheory 2 trefoil values are pinned" begin
+    db = SkeinDB(":memory:")
+    store!(db, "kt_trefoil_values", trefoil().pd)
+    record = fetch_knot(db, "kt_trefoil_values")
+    @test record.determinant == 3
+    @test record.signature == -2
+    @test record.alexander_polynomial == "-1:1,0:-1,1:1"
+    @test record.jones_polynomial == "4:1,12:1,16:-1"
+    close(db)
+end
+
+@testset "Round-trip PlanarDiagram and Knot through Skein" begin
         db = SkeinDB(":memory:")
 
         k = figure_eight()

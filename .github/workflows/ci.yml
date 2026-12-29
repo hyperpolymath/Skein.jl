@@ -38,6 +38,9 @@ jobs:
       - name: Check out KnotTheory.jl weakdep for extension tests
         run: |
           git clone --depth 1 https://github.com/hyperpolymath/KnotTheory.jl.git ../KnotTheory.jl
+          # Its committed Manifest.toml names a sibling AcceleratorGate.jl path,
+          # which stops Pkg.develop; without it the registry version is used.
+          rm -f ../KnotTheory.jl/Manifest.toml
 
       - name: Install, build, test
         run: |
