@@ -90,6 +90,9 @@ db = SkeinDB("research.db")
 # Store KnotTheory Knot/PlanarDiagram directly
 store!(db, "trefoil", trefoil())
 
+# List PD records written before KnotTheory.jl 2 (rebuild and store them again)
+stale_pd_records(db)
+
 # Retrieve KnotTheory values back from Skein records
 record = fetch_knot(db, "trefoil")
 pd = to_planardiagram(record)

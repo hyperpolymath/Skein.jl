@@ -48,6 +48,7 @@ export update_metadata!, bulk_import!
 export import_csv!, export_csv, export_json, dt_to_gauss
 export backfill_gauss_canonical!
 export to_knot, to_planardiagram
+export is_stale_pd, stale_pd_records
 
 # Database lifecycle
 export close, isopen

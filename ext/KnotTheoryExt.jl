@@ -187,6 +187,7 @@ function _store_pd!(db::Skein.SkeinDB, name::String, pd::KnotTheory.PlanarDiagra
     enriched_metadata = copy(metadata)
     enriched_metadata["source_type"] = source_type
     enriched_metadata["serialization"] = "pdv1"
+    enriched_metadata["knottheory_version"] = string(pkgversion(KnotTheory))
 
     Skein._store_precomputed!(db, name, gauss;
                               metadata = enriched_metadata,
@@ -234,6 +235,9 @@ end
 Reconstruct a planar diagram from a Skein record that has PD serialisation.
 """
 function Skein.to_planardiagram(record::Skein.KnotRecord)::KnotTheory.PlanarDiagram
+    Skein.is_stale_pd(record) &&
+        @warn "Record '$(record.name)' predates KnotTheory.jl 2; its arc order and cached invariants may be wrong"
+
     blob = if !isnothing(record.pd_code)
         record.pd_code
     elseif !isnothing(record.canonical_diagram)

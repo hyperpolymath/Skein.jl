@@ -12,7 +12,10 @@ https://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
 * `+KnotTheoryExt+` requires KnotTheory.jl 2. Records with
 `+diagram_format = "pd"+` written under KnotTheory 1.x keep their old cached
-values, and nothing detects or migrates them. A PD code from 1.x built-in knots
+values and are not migrated. PD records now store `+knottheory_version+`;
+records without it, or below 2, are flagged by `+is_stale_pd+`,
+`+stale_pd_records+` and a warning on open and on `+to_planardiagram+`.
+Queries still return their cached values. A PD code from 1.x built-in knots
 or negative braid generators lists arcs in the old order: store those knots again
 from a diagram built with 2.0.0
 
