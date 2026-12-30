@@ -9,12 +9,13 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /workspace
 RUN git init KnotTheory.jl \
- && git -C KnotTheory.jl fetch --depth 1 https://github.com/hyperpolymath/KnotTheory.jl.git 58a904d28212817053a14f73b415fd30a434857c \
- && git -C KnotTheory.jl checkout --detach FETCH_HEAD
+ && git -C KnotTheory.jl fetch --depth 1 https://github.com/hyperpolymath/KnotTheory.jl.git 4c97099438a5f1099caee5e1bf239b4af09f30d3 \
+ && git -C KnotTheory.jl checkout --detach FETCH_HEAD \
+ && rm KnotTheory.jl/Manifest.toml
 WORKDIR /workspace/Skein.jl
 COPY Project.toml ./
 COPY src/ src/
 COPY ext/ ext/
 COPY test/ test/
-RUN julia --startup-file=no --project=. -e 'using Pkg; Pkg.Registry.add("General"); Pkg.develop(path="/workspace/KnotTheory.jl"); Pkg.instantiate(); Pkg.test()'
+RUN julia --startup-file=no --project=. -e 'using Pkg; Pkg.Registry.add("General"); Pkg.Registry.add(Pkg.RegistrySpec(url="https://github.com/hyperpolymath/julia-professional-registry.git")); Pkg.develop(path="/workspace/KnotTheory.jl"); Pkg.instantiate(); Pkg.test()'
 CMD ["julia", "--startup-file=no", "--project=.", "-e", "using Skein; println(\"Skein loaded\")"]

@@ -138,8 +138,60 @@ mutable struct SkeinDB
                 [string(SCHEMA_VERSION)])
         end
 
-        new(conn, path, readonly)
+        db = new(conn, path, readonly)
+        _warn_stale_pd(db)
+        db
     end
+end
+
+# -- KnotTheory version of cached PD values --
+
+# Oldest KnotTheory major version whose arc order and invariants are current.
+const MIN_PD_KNOTTHEORY_MAJOR = 2
+
+function _stale_pd_version(version::Union{AbstractString, Nothing})::Bool
+    parsed = isnothing(version) ? nothing : tryparse(VersionNumber, version)
+    isnothing(parsed) || parsed.major < MIN_PD_KNOTTHEORY_MAJOR
+end
+
+"""
+    is_stale_pd(record::KnotRecord) -> Bool
+
+Whether a PD record was written under KnotTheory.jl older than 2, or carries no
+`knottheory_version` metadata to show otherwise. The cached invariants and arc
+order of such a record may be wrong. Gauss records are never stale.
+"""
+function is_stale_pd(record::KnotRecord)::Bool
+    record.diagram_format == "pd" &&
+        _stale_pd_version(get(record.metadata, "knottheory_version", nothing))
+end
+
+"""
+    stale_pd_records(db::SkeinDB) -> Vector{String}
+
+Names of the records for which [`is_stale_pd`](@ref) holds, sorted. Nothing is
+changed: to repair one, build its diagram again with KnotTheory.jl 2, then
+`delete!` the record and `store!` the new diagram.
+"""
+function stale_pd_records(db::SkeinDB)::Vector{String}
+    result = DBInterface.execute(db.conn, """
+        SELECT k.name AS name, m.value AS version FROM knots k
+        LEFT JOIN knot_metadata m
+          ON m.knot_id = k.id AND m.key = 'knottheory_version'
+        WHERE k.diagram_format = 'pd'
+        ORDER BY k.name""")
+    names = String[]
+    for row in result
+        _stale_pd_version(_string_or_nothing(row[:version])) && push!(names, string(row[:name]))
+    end
+    names
+end
+
+function _warn_stale_pd(db::SkeinDB)
+    # A read-only open does not migrate, and before v4 there are no PD records.
+    _get_schema_version(db.conn) >= 4 || return
+    count = length(stale_pd_records(db))
+    count == 0 || @warn "$count PD record(s) predate KnotTheory.jl 2 and may hold wrong invariants; list them with stale_pd_records(db)"
 end
 
 Base.isopen(db::SkeinDB) = isopen(db.conn)

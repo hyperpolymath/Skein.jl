@@ -20,7 +20,7 @@ KnotTheoryExt = "KnotTheory"
 [compat]
 DBInterface = "2"
 Dates = "1"
-KnotTheory = "1"
+KnotTheory = "2"
 SHA = "0.7, 1"
 SQLite = "1"
 UUIDs = "1"

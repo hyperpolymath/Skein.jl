@@ -35,6 +35,52 @@ using KnotTheory
         close(db)
     end
 
+    @testset "KnotTheory 2 trefoil values are pinned" begin
+        db = SkeinDB(":memory:")
+        store!(db, "kt_trefoil_values", trefoil().pd)
+        record = fetch_knot(db, "kt_trefoil_values")
+        @test record.determinant == 3
+        @test record.signature == -2
+        @test record.alexander_polynomial == "-1:1,0:-1,1:1"
+        @test record.jones_polynomial == "4:1,12:1,16:-1"
+        close(db)
+    end
+
+    @testset "PD records from older KnotTheory are flagged" begin
+        mktempdir() do dir
+            path = joinpath(dir, "versions.db")
+            db = SkeinDB(path)
+            store!(db, "current", trefoil().pd)
+            store!(db, "unversioned", trefoil().pd)
+            store!(db, "old", trefoil().pd)
+            store!(db, "gauss", Skein.GaussCode([1, -2, 3, -1, 2, -3]))
+            @test fetch_knot(db, "current").metadata["knottheory_version"] ==
+                  string(pkgversion(KnotTheory))
+            @test isempty(stale_pd_records(db))
+
+            # What a record looks like when written before versions were kept,
+            # and one that names a 1.x version.
+            Skein.DBInterface.execute(db.conn,
+                "DELETE FROM knot_metadata WHERE key = 'knottheory_version' AND knot_id = ?",
+                [fetch_knot(db, "unversioned").id])
+            update_metadata!(db, "old", Dict("knottheory_version" => "1.0.1"))
+
+            @test stale_pd_records(db) == ["old", "unversioned"]
+            @test is_stale_pd(fetch_knot(db, "old"))
+            @test is_stale_pd(fetch_knot(db, "unversioned"))
+            @test !is_stale_pd(fetch_knot(db, "current"))
+            @test !is_stale_pd(fetch_knot(db, "gauss"))
+            @test_logs (:warn, r"predates KnotTheory") to_planardiagram(fetch_knot(db, "old"))
+            @test_logs to_planardiagram(fetch_knot(db, "current"))
+            close(db)
+
+            for readonly in (false, true)
+                reopened = @test_logs (:warn, r"^2 PD record") SkeinDB(path; readonly = readonly)
+                close(reopened)
+            end
+        end
+    end
+
     @testset "Round-trip PlanarDiagram and Knot through Skein" begin
         db = SkeinDB(":memory:")
 
